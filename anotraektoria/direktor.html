@@ -116,8 +116,9 @@ a.back:hover{transform:translateX(-4px)}
 
 <div id="panel" class="hidden">
   <div class="tabs">
-    <button class="active" data-tab="reviews">Отзывы (модерация)</button>
+    <button class="active" data-tab="reviews">Отзывы</button>
     <button data-tab="administration">Администрация</button>
+    <button data-tab="ej">Электронный журнал</button>
     <button data-tab="blacklist">Чёрный список</button>
     <button class="ghost" onclick="logout()">Выйти</button>
   </div>
@@ -142,6 +143,7 @@ const DIRECTOR_PIN = '741852963';
 const SESSION_KEY = 'director_session';
 const SESSION_TTL = 12 * 60 * 60 * 1000;
 
+/* Тема */
 const themeBtn = document.getElementById('themeBtn');
 const savedTheme = localStorage.getItem('theme') || 'light';
 document.documentElement.setAttribute('data-theme', savedTheme);
@@ -153,6 +155,7 @@ themeBtn.onclick = () => {
   themeBtn.textContent = n === 'dark' ? '☀️' : '🌙';
 };
 
+/* Сессия */
 function saveSession(){
   localStorage.setItem(SESSION_KEY, JSON.stringify({
     token: btoa(DIRECTOR_PIN + ':' + Date.now()),
@@ -206,12 +209,9 @@ function checkPin(){
     setTimeout(() => pinInput.classList.remove('error'), 500);
   }
 }
+function logout(){ clearSession(); showLogin(); }
 
-function logout(){
-  clearSession();
-  showLogin();
-}
-
+/* Вкладки */
 let unsubs = [];
 function clearSubs(){ unsubs.forEach(u => { try{ u(); }catch(e){} }); unsubs = []; }
 
@@ -221,6 +221,7 @@ document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.onclick = () 
   loadTab(b.dataset.tab);
 });
 
+/* Загрузка вкладок */
 function loadTab(tab){
   clearSubs();
   const box = document.getElementById('editor-box');
@@ -251,18 +252,44 @@ function loadTab(tab){
 
   else if(tab === 'administration'){
     box.innerHTML = `
-      <h2>Добавить сотрудника</h2>
+      <h2>Администрация</h2>
+      <button class="gold" onclick="seedAdmin()">Заполнить стандартными сотрудниками</button>
+      <div id="aList" style="margin-top:16px"></div>
+      <h3 style="margin-top:20px">Добавить сотрудника</h3>
       <input id="aPos" placeholder="Должность">
       <input id="aFio" placeholder="ФИО">
       <input id="aPhoto" placeholder="URL аватарки (если нет — оставьте пустым)">
-      <button onclick="addAdmin()">Добавить</button>
-      <h2 style="margin-top:20px">Сотрудники</h2><div id="aList"></div>`;
+      <button onclick="addAdmin()">Добавить</button>`;
     const u = db.collection('administration').onSnapshot(snap => {
       document.getElementById('aList').innerHTML = snap.docs.map(d => {
         const x = d.data();
         return `<div class="item-row"><div><b>${x.pos}</b> — ${x.fio}</div>
           <button class="danger" onclick="delDoc('administration','${d.id}')">Удалить</button></div>`;
-      }).join('') || '<p>Сотрудников пока нет.</p>';
+      }).join('') || '<p>Сотрудников пока нет в базе. Нажмите «Заполнить стандартными сотрудниками».</p>';
+    }, err => { box.innerHTML += `<p class="error">Ошибка: ${err.message}</p>`; });
+    unsubs.push(u);
+  }
+
+  else if(tab === 'ej'){
+    box.innerHTML = `
+      <h2>Электронный журнал — картинки и ключи</h2>
+      <p style="color:var(--muted);margin-bottom:10px">Добавьте блок (роль) и ссылки на картинки/ключи. Всё появится на сайте в разделе «Наше образование → Электронный журнал».</p>
+      <input id="ejRole" placeholder="Роль (например: Учителям)">
+      <input id="ejTitle" placeholder="Заголовок (например: Ключи для учителей)">
+      <input id="ejDesc" placeholder="Описание">
+      <input id="ejLogin" placeholder="Логин">
+      <input id="ejPass" placeholder="Пароль">
+      <input id="ejImgs" placeholder="URL картинок через запятую">
+      <input id="ejOrder" type="number" placeholder="Порядок (1, 2, 3...)">
+      <button onclick="addEJ()">Добавить блок</button>
+      <h3 style="margin-top:20px">Блоки</h3>
+      <div id="ejList"></div>`;
+    const u = db.collection('ej').orderBy('order').onSnapshot(snap => {
+      document.getElementById('ejList').innerHTML = snap.docs.map(d => {
+        const x = d.data();
+        return `<div class="item-row"><div><b>${x.title || x.role}</b> — ${x.desc || ''}</div>
+          <button class="danger" onclick="delDoc('ej','${d.id}')">Удалить</button></div>`;
+      }).join('') || '<p>Блоков пока нет.</p>';
     }, err => { box.innerHTML += `<p class="error">Ошибка: ${err.message}</p>`; });
     unsubs.push(u);
   }
@@ -286,8 +313,10 @@ function loadTab(tab){
   }
 }
 
+/* CRUD */
 function approve(id){ db.collection('reviews').doc(id).update({approved:true}); }
 function delDoc(col,id){ if(confirm('Удалить?')) db.collection(col).doc(id).delete(); }
+
 function addAdmin(){
   db.collection('administration').add({
     pos: document.getElementById('aPos').value.trim(),
@@ -295,6 +324,39 @@ function addAdmin(){
     photoUrl: document.getElementById('aPhoto').value.trim()
   });
 }
+
+const ADMIN_DEFAULT = [
+  {pos:'Директор', fio:'Цихончик Кирилл Сергеевич'},
+  {pos:'Главный завуч', fio:'Юсупов Богдан Андреевич'},
+  {pos:'Секретарь', fio:'Насипкалиев Ильдар фанилевич'},
+  {pos:'Заместитель директора по безопасности', fio:'—'},
+  {pos:'Заместитель директора по IT-технологиям', fio:'—'},
+  {pos:'Руководитель школьного медиацентра', fio:'Пикушин Евгений Юрьевич'},
+  {pos:'Руководитель сектора биологических наук', fio:'Николаев Артем Александрович'},
+  {pos:'Руководитель сектора IT-технологий', fio:'—'},
+  {pos:'Руководитель сектора гуманитарных наук', fio:'Леонтьев Максим Андреевич'}
+];
+function seedAdmin(){
+  if(!confirm('Заполнить базу стандартными сотрудниками?')) return;
+  ADMIN_DEFAULT.forEach(x => db.collection('administration').add(x));
+}
+
+function addEJ(){
+  const imgs = document.getElementById('ejImgs').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const login = document.getElementById('ejLogin').value.trim();
+  const pass  = document.getElementById('ejPass').value.trim();
+  const keys = [];
+  if(login) keys.push({label:'Логин', val:login});
+  if(pass)  keys.push({label:'Пароль', val:pass});
+  db.collection('ej').add({
+    role: document.getElementById('ejRole').value.trim(),
+    title: document.getElementById('ejTitle').value.trim(),
+    desc: document.getElementById('ejDesc').value.trim(),
+    keys, images: imgs,
+    order: Number(document.getElementById('ejOrder').value) || 0
+  });
+}
+
 function addBlack(){
   db.collection('blacklist').add({
     who: document.getElementById('bWho').value.trim(),
@@ -303,9 +365,8 @@ function addBlack(){
   });
 }
 
-if(hasValidSession()){
-  openPanel();
-}
+/* Автозапуск */
+if(hasValidSession()) openPanel();
 </script>
 </body>
 </html>
