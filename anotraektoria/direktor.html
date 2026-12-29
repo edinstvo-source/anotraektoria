@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Панель директора</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2312335c'/><polygon points='32,14 58,26 32,38 6,26' fill='%23a8cdf5'/><rect x='26' y='34' width='12' height='16' fill='%231f6feb'/><circle cx='52' cy='30' r='3' fill='%23d6e8fb'/></svg>">
+<style>
+:root{
+  --bg:#eef6ff; --surface:#ffffff; --text:#0f2540; --muted:#4a607a;
+  --dark-blue:#12335c; --soft-blue:#a8cdf5; --light-blue:#d6e8fb;
+  --accent:#1f6feb; --accent-hover:#1558c0; --red:#c0392b;
+  --shadow:0 6px 24px rgba(18,51,92,.12); --radius:16px; --tr:.35s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="dark"]{
+  --bg:#081a30; --surface:#0f2744; --text:#e8f1fc; --muted:#9bb6d4;
+  --dark-blue:#a8cdf5; --soft-blue:#1b3a60; --light-blue:#122e4e;
+  --accent:#4da3ff; --accent-hover:#2b86eb;
+  --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;padding:30px 16px;transition:var(--tr);overflow-x:hidden}
+
+h1{text-align:center;margin-bottom:24px;font-size:clamp(24px,4vw,36px);
+  background:linear-gradient(90deg,var(--accent),var(--dark-blue),var(--accent));
+  background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 4s linear infinite, fadeUp .6s ease both}
+@keyframes shine{to{background-position:200% center}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+.card{background:var(--surface);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);
+  max-width:460px;margin:0 auto 16px;border-left:4px solid var(--accent);
+  animation:fadeUp .45s ease both;transition:var(--tr)}
+.card:hover{box-shadow:0 12px 34px rgba(31,111,235,.25);transform:translateY(-3px)}
+
+.pin-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.pin-dots{display:flex;gap:10px;margin:6px 0 4px}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent);
+  background:transparent;transition:var(--tr)}
+.pin-dot.filled{background:var(--accent);transform:scale(1.15);
+  box-shadow:0 0 12px rgba(31,111,235,.6)}
+.pin-input{width:100%;padding:14px 16px;margin:6px 0;border:2px solid var(--soft-blue);
+  border-radius:14px;font-size:20px;letter-spacing:6px;text-align:center;
+  background:var(--bg);color:var(--text);outline:none;transition:var(--tr)}
+.pin-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(31,111,235,.2)}
+.pin-input.error{border-color:var(--red);animation:shake .4s ease both}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}
+  40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.pin-input.success{border-color:var(--accent);animation:glow .6s ease both}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(31,111,235,.6)}100%{box-shadow:0 0 0 18px rgba(31,111,235,0)}}
+
+.error{color:var(--red);font-weight:600;font-size:14px;min-height:20px;animation:fadeUp .3s ease both}
+.hidden{display:none}
+
+button{padding:12px 22px;border:none;border-radius:12px;background:var(--accent);color:#fff;
+  font-weight:600;cursor:pointer;transition:var(--tr);margin-top:8px;
+  position:relative;overflow:hidden}
+button:hover{background:var(--accent-hover);transform:translateY(-2px)}
+button:active{transform:scale(.96)}
+button.gold{background:var(--dark-blue)}button.gold:hover{background:var(--accent)}
+button.danger{background:var(--red)}button.danger:hover{background:#a93226}
+button.ghost{background:var(--soft-blue);color:var(--dark-blue)}
+button.ghost:hover{background:var(--accent);color:#fff}
+
+#panel{max-width:1000px;margin:0 auto;animation:fadeUp .5s ease both}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tabs button{background:var(--soft-blue);color:var(--dark-blue);padding:10px 16px;transition:var(--tr)}
+.tabs button.active{background:var(--dark-blue);color:#fff;transform:translateY(-2px);
+  box-shadow:0 6px 18px rgba(18,51,92,.3);animation:tabPulse 2s ease-in-out infinite}
+@keyframes tabPulse{0%,100%{box-shadow:0 6px 18px rgba(18,51,92,.3)}
+  50%{box-shadow:0 6px 24px rgba(31,111,235,.55)}}
+#editor-box{background:var(--surface);border-radius:var(--radius);padding:22px;
+  box-shadow:var(--shadow);border-left:4px solid var(--accent);animation:fadeUp .4s ease both}
+#editor-box h2{margin-bottom:12px;color:var(--dark-blue)}
+input,textarea,select{width:100%;padding:12px 14px;margin:8px 0;border:2px solid var(--soft-blue);
+  border-radius:12px;font-size:15px;background:var(--bg);color:var(--text);outline:none;transition:var(--tr)}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,111,235,.25)}
+
+a.back{display:inline-block;margin-bottom:16px;color:var(--accent);text-decoration:none;
+  font-weight:600;transition:var(--tr)}
+a.back:hover{transform:translateX(-4px)}
+
+.item-row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 14px;border-bottom:1px solid rgba(128,128,128,.15);
+  animation:fadeUp .35s ease both;transition:var(--tr)}
+.item-row:hover{background:var(--light-blue);border-radius:10px}
+.item-row button{margin:0;padding:8px 14px;font-size:13px}
+
+.theme-toggle{position:fixed;top:18px;left:18px;z-index:2000;width:48px;height:48px;
+  border-radius:50%;border:2px solid var(--accent);background:var(--surface);
+  color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;box-shadow:var(--shadow);transition:var(--tr);margin:0}
+.theme-toggle:hover{transform:scale(1.1) rotate(20deg);background:var(--accent);color:#fff}
+</style>
+</head>
+<body>
+<button class="theme-toggle" id="themeBtn" title="Сменить тему">🌙</button>
+<a class="back" href="../index.html">← На главную</a>
+<h1>Панель директора</h1>
+
+<div class="card" id="pinCard">
+  <div class="pin-wrap">
+    <h2>Введите пин-код</h2>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <input class="pin-input" id="pinInput" type="password" inputmode="numeric"
+           maxlength="9" placeholder="•••••••••">
+    <button onclick="checkPin()">Войти</button>
+    <div class="error" id="err"></div>
+  </div>
+</div>
+
+<div id="panel" class="hidden">
+  <div class="tabs">
+    <button class="active" data-tab="reviews">Отзывы (модерация)</button>
+    <button data-tab="administration">Администрация</button>
+    <button data-tab="blacklist">Чёрный список</button>
+    <button class="ghost" onclick="logout()">Выйти</button>
+  </div>
+  <div id="editor-box"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const DIRECTOR_PIN = '741852963';
+const SESSION_KEY = 'director_session';
+const SESSION_TTL = 12 * 60 * 60 * 1000;
+
+const themeBtn = document.getElementById('themeBtn');
+const savedTheme = localStorage.getItem('theme') || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+themeBtn.onclick = () => {
+  const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', n);
+  localStorage.setItem('theme', n);
+  themeBtn.textContent = n === 'dark' ? '☀️' : '🌙';
+};
+
+function saveSession(){
+  localStorage.setItem(SESSION_KEY, JSON.stringify({
+    token: btoa(DIRECTOR_PIN + ':' + Date.now()),
+    exp: Date.now() + SESSION_TTL
+  }));
+}
+function hasValidSession(){
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if(!raw) return false;
+    const s = JSON.parse(raw);
+    if(!s.exp || Date.now() > s.exp){ localStorage.removeItem(SESSION_KEY); return false; }
+    return true;
+  } catch(e){ localStorage.removeItem(SESSION_KEY); return false; }
+}
+function clearSession(){ localStorage.removeItem(SESSION_KEY); }
+
+function openPanel(){
+  document.getElementById('pinCard').classList.add('hidden');
+  document.getElementById('panel').classList.remove('hidden');
+  loadTab('reviews');
+}
+function showLogin(){
+  document.getElementById('panel').classList.add('hidden');
+  document.getElementById('pinCard').classList.remove('hidden');
+  const pinInput = document.getElementById('pinInput');
+  pinInput.value = '';
+  document.querySelectorAll('.pin-dot').forEach(d => d.classList.remove('filled'));
+  document.getElementById('err').textContent = '';
+}
+
+const pinInput = document.getElementById('pinInput');
+const dots = document.querySelectorAll('.pin-dot');
+pinInput.addEventListener('input', () => {
+  const v = pinInput.value;
+  dots.forEach((d, i) => d.classList.toggle('filled', i < v.length));
+});
+pinInput.addEventListener('keydown', e => { if(e.key === 'Enter') checkPin(); });
+
+function checkPin(){
+  const v = pinInput.value.trim();
+  const err = document.getElementById('err');
+  if(v === DIRECTOR_PIN){
+    pinInput.classList.add('success');
+    err.textContent = '';
+    saveSession();
+    setTimeout(openPanel, 500);
+  } else {
+    pinInput.classList.add('error');
+    err.textContent = 'Неверный пин-код';
+    setTimeout(() => pinInput.classList.remove('error'), 500);
+  }
+}
+
+function logout(){
+  clearSession();
+  showLogin();
+}
+
+let unsubs = [];
+function clearSubs(){ unsubs.forEach(u => { try{ u(); }catch(e){} }); unsubs = []; }
+
+document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button[data-tab]').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  loadTab(b.dataset.tab);
+});
+
+function loadTab(tab){
+  clearSubs();
+  const box = document.getElementById('editor-box');
+
+  if(tab === 'reviews'){
+    box.innerHTML = `<h2>Отзывы на модерации</h2><div id="modList"></div>
+      <h2 style="margin-top:20px">Одобренные отзывы</h2><div id="appList"></div>`;
+    const u = db.collection('reviews').onSnapshot(snap => {
+      const all = snap.docs.map(d => ({id:d.id, ...d.data()}));
+      const mod = all.filter(r => !r.approved);
+      const app = all.filter(r => r.approved);
+      document.getElementById('modList').innerHTML = mod.length ? mod.map(r => `
+        <div class="card" style="max-width:100%">
+          <b>${r.name}</b> (${r.email}) — ★${r.rating}<br>
+          <p style="margin:8px 0">${r.text}</p>
+          <button class="gold" onclick="approve('${r.id}')">Одобрить</button>
+          <button class="danger" onclick="delDoc('reviews','${r.id}')">Удалить</button>
+        </div>`).join('') : '<p>Нет отзывов на модерации.</p>';
+      document.getElementById('appList').innerHTML = app.length ? app.map(r => `
+        <div class="card" style="max-width:100%">
+          <b>${r.name}</b> — ★${r.rating}<br>
+          <p style="margin:8px 0">${r.text}</p>
+          <button class="danger" onclick="delDoc('reviews','${r.id}')">Удалить</button>
+        </div>`).join('') : '<p>Пока нет одобренных.</p>';
+    }, err => { box.innerHTML += `<p class="error">Ошибка загрузки отзывов: ${err.message}</p>`; });
+    unsubs.push(u);
+  }
+
+  else if(tab === 'administration'){
+    box.innerHTML = `
+      <h2>Добавить сотрудника</h2>
+      <input id="aPos" placeholder="Должность">
+      <input id="aFio" placeholder="ФИО">
+      <input id="aPhoto" placeholder="URL аватарки (если нет — оставьте пустым)">
+      <button onclick="addAdmin()">Добавить</button>
+      <h2 style="margin-top:20px">Сотрудники</h2><div id="aList"></div>`;
+    const u = db.collection('administration').onSnapshot(snap => {
+      document.getElementById('aList').innerHTML = snap.docs.map(d => {
+        const x = d.data();
+        return `<div class="item-row"><div><b>${x.pos}</b> — ${x.fio}</div>
+          <button class="danger" onclick="delDoc('administration','${d.id}')">Удалить</button></div>`;
+      }).join('') || '<p>Сотрудников пока нет.</p>';
+    }, err => { box.innerHTML += `<p class="error">Ошибка: ${err.message}</p>`; });
+    unsubs.push(u);
+  }
+
+  else if(tab === 'blacklist'){
+    box.innerHTML = `
+      <h2>Добавить в чёрный список</h2>
+      <input id="bWho" placeholder="Кто">
+      <input id="bReason" placeholder="Причина">
+      <input id="bDate" placeholder="Дата (ДД.ММ.ГГГГ)">
+      <button onclick="addBlack()">Добавить</button>
+      <h2 style="margin-top:20px">Список</h2><div id="bList"></div>`;
+    const u = db.collection('blacklist').onSnapshot(snap => {
+      document.getElementById('bList').innerHTML = snap.docs.map(d => {
+        const x = d.data();
+        return `<div class="item-row"><div><b>${x.who}</b> — ${x.reason}</div>
+          <button class="danger" onclick="delDoc('blacklist','${d.id}')">Удалить</button></div>`;
+      }).join('') || '<p>Список пуст.</p>';
+    }, err => { box.innerHTML += `<p class="error">Ошибка: ${err.message}</p>`; });
+    unsubs.push(u);
+  }
+}
+
+function approve(id){ db.collection('reviews').doc(id).update({approved:true}); }
+function delDoc(col,id){ if(confirm('Удалить?')) db.collection(col).doc(id).delete(); }
+function addAdmin(){
+  db.collection('administration').add({
+    pos: document.getElementById('aPos').value.trim(),
+    fio: document.getElementById('aFio').value.trim(),
+    photoUrl: document.getElementById('aPhoto').value.trim()
+  });
+}
+function addBlack(){
+  db.collection('blacklist').add({
+    who: document.getElementById('bWho').value.trim(),
+    reason: document.getElementById('bReason').value.trim(),
+    date: document.getElementById('bDate').value.trim()
+  });
+}
+
+if(hasValidSession()){
+  openPanel();
+}
+</script>
+</body>
+</html>
